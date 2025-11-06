@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Book Appointment</h2>
+<form method="POST">
+  Doctor ID: <input type="text" name="doctor_id"><br>
+  Date: <input type="text" name="date"><br>
+  Time: <input type="text" name="time"><br>
+  <button type="submit">Book</button>
+</form>
+{% endblock %}
