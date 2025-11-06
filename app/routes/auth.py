@@ -18,6 +18,7 @@ def register():
             email=form.email.data,
             role=form.role.data
         )
+
         user.set_password(form.password.data)
         db.session.add(user)
         db.session.commit()
