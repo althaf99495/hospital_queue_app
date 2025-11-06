@@ -1,2 +1,2 @@
 - name: Run tests
-  run: pytest -v
+  run: pytest -v --maxfail=1 --disable-warnings
