@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Doctor Dashboard</h2>
+<p>Your queue:</p>
+<ul class="list-group">
+  {% for appt in appointments %}
+    <li class="list-group-item d-flex justify-content-between align-items-center">
+      Appointment #{{ appt.id }} — Patient {{ appt.patient_id }} at {{ appt.time }} ({{ appt.status }})
+      <form method="post" action="{{ url_for('doctor.call_patient', appt_id=appt.id) }}" style="display:inline;">
+        <button class="btn btn-sm btn-primary" type="submit">Call</button>
+      </form>
+      <form method="post" action="{{ url_for('doctor.finish_patient', appt_id=appt.id) }}" style="display:inline;">
+        <button class="btn btn-sm btn-success" type="submit">Done</button>
+      </form>
+    </li>
+  {% else %}
+    <li class="list-group-item">No appointments in queue</li>
+  {% endfor %}
+</ul>
+{% endblock %}
