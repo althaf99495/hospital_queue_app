@@ -1,4 +1,2 @@
-# app/routes/__init__.py
-
-# Just import blueprints here for clarity, but do not register them
-from app.routes import main, auth, queue, admin, patient, doctor
+# package initializer for routes
+from . import main, auth, admin, doctor, patient, queue  # noqa: F401

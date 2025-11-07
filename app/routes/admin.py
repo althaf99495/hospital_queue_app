@@ -12,6 +12,6 @@ def admin_dashboard():
 
 @admin_bp.route('/system-settings')
 @login_required
-@role_required('main_admin')  # only main admin can access
+@role_required('main_admin')
 def system_settings():
     return render_template('system_settings.html')
