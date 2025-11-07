@@ -1,27 +1,24 @@
-from app import db
-from app.models import User, Appointment
+from app.utils.redis_queue import add_to_queue, get_queue, pop_next, remove_from_queue
 
-def test_patient_can_book(client, app):
+def test_redis_queue_flow(app):
     with app.app_context():
-        doc = User(name="DrA", email="doc@q.com", role="doctor")
-        doc.set_password("x")
-        pat = User(name="Pat", email="pat@q.com", role="patient")
-        pat.set_password("x")
-        db.session.add_all([doc, pat])
-        db.session.commit()
+        r = app.redis
+        r.flushall()  # start clean
+        doc_id = 1
 
-    client.post("/auth/login", data={"email": "pat@q.com", "password": "x"}, follow_redirects=True)
-    resp = client.post("/queue/book",
-                       data={"doctor_id": 1, "date": "2025-11-07", "time": "10:00"},
-                       follow_redirects=True)
-    assert b"Appointment booked successfully" in resp.data
+        # add patients to queue
+        add_to_queue(doc_id, 10)
+        add_to_queue(doc_id, 20)
+        add_to_queue(doc_id, 30)
 
-def test_doctor_sees_queue(client, app):
-    with app.app_context():
-        doc = User(name="DrB", email="drb@q.com", role="doctor")
-        doc.set_password("x")
-        db.session.add(doc)
-        db.session.commit()
-    client.post("/auth/login", data={"email": "drb@q.com", "password": "x"}, follow_redirects=True)
-    resp = client.get("/queue/doctor/queue")
-    assert b"My Queue" in resp.data
+        q = get_queue(doc_id)
+        assert q == [10, 20, 30]
+
+        # pop first
+        first = pop_next(doc_id)
+        assert first == 10
+
+        # remove specific
+        remove_from_queue(doc_id, 30)
+        q2 = get_queue(doc_id)
+        assert q2 == [20]

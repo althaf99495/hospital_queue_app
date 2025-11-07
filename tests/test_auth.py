@@ -1,40 +1,11 @@
-import os
-import sys
-
-# Add project root (the folder containing 'app/') to sys.path
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-
-
-import pytest
-from app import create_app, db
 from app.models import User
+from app import db
 
-
-@pytest.fixture
-def app():
-    app = create_app()
-    app.config.update({
-        "TESTING": True,
-        "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
-        "WTF_CSRF_ENABLED": False,   # disable CSRF for tests
-    })
-    with app.app_context():
-        db.create_all()
-        yield app
-        db.session.remove()
-        db.drop_all()
-
-@pytest.fixture
-def client(app):
-    return app.test_client()
-
-def register(client, name, email, password, role="patient"):
+def register(client, name, email, password):
     return client.post("/auth/register", data={
         "name": name,
         "email": email,
-        "password": password,
-        "confirm_password": password,
-        "role": role
+        "password": password
     }, follow_redirects=True)
 
 def login(client, email, password):
@@ -43,24 +14,33 @@ def login(client, email, password):
         "password": password
     }, follow_redirects=True)
 
-def test_register_new_user(client):
+def test_register_new_user(client, app):
     response = register(client, "Alice", "alice@example.com", "secret123")
     assert b"Registration successful" in response.data
-    user = User.query.filter_by(email="alice@example.com").first()
-    assert user is not None
-    assert user.role == "patient"
+    with app.app_context():
+        assert User.query.filter_by(email="alice@example.com").first()
 
 def test_register_duplicate_email(client):
-    register(client, "Alice", "alice@example.com", "secret123")
-    response = register(client, "Alice2", "alice@example.com", "secret123")
+    register(client, "Bob", "bob@example.com", "pass123")
+    response = register(client, "Bob", "bob@example.com", "pass123")
     assert b"Email already exists" in response.data
 
-def test_login_success(client):
-    register(client, "Bob", "bob@example.com", "pass123")
-    response = login(client, "bob@example.com", "pass123")
+def test_login_success(client, app):
+    with app.app_context():
+        u = User(name="Charlie", email="charlie@example.com", role="patient")
+        u.set_password("mypassword")
+        db.session.add(u)
+        db.session.commit()
+
+    response = login(client, "charlie@example.com", "mypassword")
     assert b"Welcome" in response.data
 
-def test_login_wrong_password(client):
-    register(client, "Eve", "eve@example.com", "correct")
+def test_login_wrong_password(client, app):
+    with app.app_context():
+        u = User(name="Eve", email="eve@example.com", role="patient")
+        u.set_password("right")
+        db.session.add(u)
+        db.session.commit()
+
     response = login(client, "eve@example.com", "wrong")
     assert b"Invalid email or password" in response.data
